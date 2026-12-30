@@ -21,6 +21,11 @@ def ratio(x, y, th):
         else: lo = m
     t = math.exp((lo + hi) / 2); d = math.sqrt(D(t)); R = 1 + t; c = R * R / (a + d); B2 = 1 + c * c / l2; k = c * c * Q2 / (B2 * R**4)
     lam = math.sqrt((3 - k) * B2) * R * d / (a + d) / (c * (a + c)); km = (1 - x) * (z - x) * (x + s) / l2 / (2 * (x * x + a * a)); return lam / km
+def critical(y):
+    """Q^2/a^2 at r_- = r_+ for the critical rotation a^2 = r_+^2 (1-6r_+^2)/(4+r_+^2) of Hod, r_+/r_c = y; in units r_+ = 1, l2 = L^2, r_c s = e"""
+    e = (1 / y + 2) / y; a2 = .1
+    for _ in range(60): l2 = 3 + e + a2; a2 = (l2 - 6) / (4 * l2 + 1)
+    return e / l2 / a2 - 1
 def bisect(f, lo, hi, n=45):
     """f(lo) < 1 < f(hi)"""
     for _ in range(n): lo, hi = ((lo + hi) / 2, hi) if f((lo + hi) / 2) < 1 else (lo, (lo + hi) / 2)
@@ -44,6 +49,9 @@ out = ["% written by programs/figure.py", r"\begin{tikzpicture}[font=\small]",
 for v in (0, .2, .4, .6, .8, 1.0, 1.2, 1.4): out.append(r"\draw (%.3f,0) -- (%.3f,-0.1) node[below] {%g};" % (px(v), px(v), v))
 for v in (.4, .6, .8, 1.0): out.append(r"\draw (0,%.3f) -- (-0.1,%.3f) node[left] {%g};" % (py(v), py(v), v))
 for y in curves: out.append(r"\draw[%s] %s;" % (style[y], line(curves[y])))
+crit = {y: critical(y) for y in curves}
+for y in curves: t = px(math.atan(1 / math.sqrt(crit[y]))); out.append(r"\draw[thick] (%.3f,%.3f) -- (%.3f,%.3f);" % (t, H, t, H + .22)); print("critical rotation at r_- = r_+ for r_+/r_c = %g: Q^2/a^2 = %.4f" % (y, crit[y]))
+out.append(r"\node[right] at (%.3f,%.3f) {$a=a_c$ for $r_+/r_c=0.9,\ 0.5,\ 0.1,\ 0$};" % (px(math.atan(1 / math.sqrt(crit[1e-6]))) + .1, H + .24))
 out += [r"\node at (%.3f,-0.95) {$\Theta=\arctan(a/|Q|)$};" % (W / 2), r"\node[rotate=90] at (-1.0,%.3f) {$r_-/r_+$};" % (H / 2),
         r"\node[align=center] at (%.3f,%.3f) {$\lambda<\kappa_-$ by Theorem 1};" % (px(1.1), py(.6)), r"\end{tikzpicture}"]
 text = "\n".join(out) + "\n"; path = "../paper/figure.tex"
@@ -54,5 +62,6 @@ check(all(ratio(x, y, th) < 1 for y in curves for x, th in [(.4, .3 * j) for j i
 check(single, "at most one crossing for each of 16 horizontal lines")
 check(abs(ends[1e-6] - 2.343839) < 2e-3, "end point for small Lambda: %.4f, by Theorem 1 it is 2.3438 in the limit" % ends[1e-6])
 check(all(ends[y] > 2.3438 for y in (.1, .5, .9)), "the other end points are above 2.3438")
+check(abs(crit[1e-6] - 3) < 1e-4 and all(crit[y] > ends[y] + .5 for y in curves), "at the upper edge the critical rotation lies on the side of larger charge: Q^2/a^2 = " + ", ".join("%.2f" % crit[y] for y in curves))
 check(ratio(.95, .1, .3) > 1, "control: lambda > kappa_- at r_-/r_+ = 0.95, r_+/r_c = 0.1, Theta = 0.3 (%.3f)" % ratio(.95, .1, .3))
 print("RESULT ALL CHECKS PASSED" if not bad else "RESULT %d FAILED" % bad)
